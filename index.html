@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Turn everyday routines into fun, real-world micro-adventures with XP, ranks, timers, and a personal Explorer's Stamp Book." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>SideQuest IRL — Everyday Micro-Adventures</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #334155;
+      --primary: #38bdf8;
+      --primary-glow: rgba(56, 189, 248, 0.25);
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-bottom: 48px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .level-badge {
+      background: linear-gradient(135deg, var(--accent), #d97706);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 4px 11px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .xp-track {
+      width: 100%;
+      height: 8px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .xp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--success));
+      width: 0%;
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .filter-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: var(--primary);
+    }
+
+    .quest-card {
+      background: linear-gradient(180deg, #1e293b 0%, #162032 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .quest-card.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 25px var(--primary-glow);
+    }
+
+    .quest-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: var(--primary);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .pill.xp {
+      color: var(--accent);
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+
+    .quest-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .quest-desc {
+      font-size: 0.98rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+    }
+
+    .quest-bonus {
+      background: rgba(245, 158, 11, 0.08);
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 0 10px 10px 0;
+      font-size: 0.85rem;
+      color: #fde68a;
+    }
+
+    .timer-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .timer-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .timer-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-timer {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease, background 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-roll {
+      background: var(--surface-hover);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-roll:hover {
+      background: #475569;
+    }
+
+    .btn-accept {
+      background: var(--primary);
+      color: #0f172a;
+    }
+
+    .btn-complete {
+      grid-column: span 2;
+      background: var(--success);
+      color: #064e3b;
+      font-size: 1rem;
+    }
+
+    .btn-abandon {
+      grid-column: span 2;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      padding: 6px;
+    }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .add-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-small {
+      padding: 10px 16px;
+      background: var(--primary);
+      color: #0f172a;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .log-item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+    }
+
+    .log-item span.date {
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .log-xp {
+      color: var(--success);
+      font-weight: 800;
+      white-space: nowrap;
+      margin-left: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 12px 0;
+    }
+
+    .footer-tools {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.78rem;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      text-decoration: underline;
+      padding: 4px;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    .link-btn:hover {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="top-row">
+        <div class="brand">🧭 SideQuest IRL</div>
+        <div class="level-badge" id="levelBadge">Lvl 1 Wanderer</div>
+      </div>
+      <div class="xp-track">
+        <div class="xp-fill" id="xpFill"></div>
+      </div>
+      <div class="stats-row">
+        <span id="xpText">0 / 100 XP</span>
+        <span id="streakText">🔥 0 Completed</span>
+      </div>
+    </header>
+
+    <div class="filters">
+      <div class="filter-group">
+        <label class="filter-label" for="timeFilter">Available Time</label>
+        <select id="timeFilter">
+          <option value="all">Any Duration</option>
+          <option value="15m">⚡ 15 Mins</option>
+          <option value="1h">🚶 1 Hour</option>
+          <option value="halfday">🗺️ Half-Day</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label" for="vibeFilter">Vibe / Mode</label>
+        <select id="vibeFilter">
+          <option value="all">All Vibes</option>
+          <option value="explore">🌲 Explore</option>
+          <option value="creative">🎨 Creative</option>
+          <option value="social">💬 Social & Kindness</option>
+          <option value="home">🏠 Home & Reset</option>
+        </select>
+      </div>
+    </div>
+
+    <main class="quest-card" id="questCard">
+      <div class="quest-meta">
+        <span class="pill" id="questTime">⚡ 15 Mins</span>
+        <span class="pill" id="questVibe">🌲 Explore</span>
+        <span class="pill xp" id="questXp">+35 XP</span>
+      </div>
+      <div class="quest-title" id="questTitle">Loading Quest...</div>
+      <div class="quest-desc" id="questDesc"></div>
+      <div class="quest-bonus" id="questBonus"></div>
+
+      <div class="timer-box" id="timerBox" style="display: none;">
+        <div class="timer-display" id="timerDisplay">15:00</div>
+        <div class="timer-controls">
+          <button type="button" class="btn-timer" id="timerToggleBtn">▶ Start</button>
+          <button type="button" class="btn-timer" id="timerResetBtn">↺ Reset</button>
+        </div>
+      </div>
+
+      <div class="btn-row" id="buttonContainer">
+        <button type="button" class="btn-roll" id="rollBtn">🎲 Reroll Quest</button>
+        <button type="button" class="btn-accept" id="acceptBtn">⚔️ Accept Quest</button>
+      </div>
+    </main>
+
+    <section class="section-card">
+      <div class="section-header">
+        <span class="section-title">➕ Add Your Own Side Quest</span>
+      </div>
+      <form class="add-form" id="customForm">
+        <div class="add-row">
+          <input type="text" id="customInput" placeholder="e.g., Try a new coffee shop & sketch for 15m..." required />
+          <button type="submit" class="btn-small">Add</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="section-card">
+      <div class="section-header">
+        <span class="section-title">📜 Explorer's Stamp Book</span>
+      </div>
+      <div class="log-list" id="logList">
+        <div class="empty-state">No quests completed yet. Accept one above to start!</div>
+      </div>
+    </section>
+
+    <footer class="footer-tools">
+      <button type="button" class="link-btn" id="exportBtn">Export Save (JSON)</button>
+      <button type="button" class="link-btn" id="importBtn">Import Save</button>
+      <button type="button" class="link-btn" id="resetDataBtn">Reset Progress</button>
+      <input type="file" id="importFile" accept=".json" style="display: none;" />
+    </footer>
+  </div>
+
+  <script>
+    const DEFAULT_QUESTS = [
+      {
+        id: 1,
+        title: "The Uncharted Turn",
+        desc: "Walk or drive for 10 minutes, taking at least three turns down streets or trails you have never been down before.",
+        bonus: "Bonus Objective: Spot the most interesting mailbox, tree, or architectural detail on the route.",
+        time: "15m",
+        seconds: 900,
+        vibe: "explore",
+        xp: 35
+      },
+      {
+        id: 2,
+        title: "Mystery Market Snack",
+        desc: "Visit a local grocery store, international market, or bakery and buy one snack or drink you have never tasted before.",
+        bonus: "Bonus Objective: Keep it under $5 and rate it out of 10 in your head.",
+        time: "1h",
+        seconds: 3600,
+        vibe: "explore",
+        xp: 50
+      },
+      {
+        id: 3,
+        title: "Texture Hunter",
+        desc: "Go outside and capture 5 close-up photos of fascinating textures—rust, tree bark, peeling paint, moss, or brickwork.",
+        bonus: "Bonus Objective: Set your favorite shot as your phone lock screen for the day.",
+        time: "15m",
+        seconds: 900,
+        vibe: "creative",
+        xp: 30
+      },
+      {
+        id: 4,
+        title: "The 10-Minute Speedrun Reset",
+        desc: "Pick one cluttered surface (desk, kitchen counter, or nightstand). Set the timer and clear it to 100% completion.",
+        bonus: "Bonus Objective: Beat the timer with at least 60 seconds to spare.",
+        time: "15m",
+        seconds: 600,
+        vibe: "home",
+        xp: 40
+      },
+      {
+        id: 5,
+        title: "Analog Sanctuary",
+        desc: "Leave your phone in another room or on airplane mode for 1 full hour while reading, sketching, or listening to a full album.",
+        bonus: "Bonus Objective: Make a hot drink before starting your offline hour.",
+        time: "1h",
+        seconds: 3600,
+        vibe: "home",
+        xp: 55
+      },
+      {
+        id: 6,
+        title: "The Generous Regular",
+        desc: "Grab a coffee or treat at a local spot and leave an unexpectedly generous tip, or pay for the person behind you.",
+        bonus: "Bonus Objective: Give a genuine, specific compliment to the barista or cashier.",
+        time: "15m",
+        seconds: 900,
+        vibe: "social",
+        xp: 45
+      },
+      {
+        id: 7,
+        title: "Scenic Bench Expedition",
+        desc: "Find a public park, overlook, or quiet bench you've never sat on before. Sit there for 15 minutes with zero screens.",
+        bonus: "Bonus Objective: Notice 3 sounds you normally tune out.",
+        time: "1h",
+        seconds: 3600,
+        vibe: "explore",
+        xp: 45
+      },
+      {
+        id: 8,
+        title: "Tourist in Your Own Town",
+        desc: "Visit a local museum, historic marker, botanical garden, or quirky roadside attraction within 20 miles that you always drive past.",
+        bonus: "Bonus Objective: Read an entire historical plaque from start to finish.",
+        time: "halfday",
+        seconds: 10800,
+        vibe: "explore",
+        xp: 90
+      },
+      {
+        id: 9,
+        title: "The Ping of Appreciation",
+        desc: "Send an unprompted voice note or text to a friend or family member telling them about a specific memory you appreciate.",
+        bonus: "Bonus Objective: Reach out to someone you haven't spoken to in over 3 months.",
+        time: "15m",
+        seconds: 900,
+        vibe: "social",
+        xp: 35
+      },
+      {
+        id: 10,
+        title: "One-Pan Mystery Chef",
+        desc: "Cook a meal using only ingredients already in your fridge and pantry without looking up a standard recipe.",
+        bonus: "Bonus Objective: Give your culinary creation a ridiculous restaurant menu name.",
+        time: "1h",
+        seconds: 3600,
+        vibe: "creative",
+        xp: 60
+      },
+      {
+        id: 11,
+        title: "Sunset Chaser",
+        desc: "Check the exact sunset time today and travel to the highest nearby vantage point 15 minutes early to watch the sky change.",
+        bonus: "Bonus Objective: Stay 10 minutes after sunset for twilight colors.",
+        time: "1h",
+        seconds: 3600,
+        vibe: "explore",
+        xp: 50
+      },
+      {
+        id: 12,
+        title: "The Golden Hour Walk",
+        desc: "Take a brisk 20-minute walk right before dusk without headphones or podcasts—just ambient world audio.",
+        bonus: "Bonus Objective: Spot at least two dogs or birds along the way.",
+        time: "15m",
+        seconds: 1200,
+        vibe: "explore",
+        xp: 35
+      }
+    ];
+
+    const RANKS = [
+      "Wanderer",
+      "Trailblazer",
+      "Pathfinder",
+      "Urban Ranger",
+      "Side-Quest Master",
+      "Legend of the Realm"
+    ];
+
+    let state = JSON.parse(localStorage.getItem("sidequest_irl_v1")) || {
+      xp: 0,
+      completed: [],
+      customQuests: [],
+      activeQuestId: null,
+      currentQuestId: 1
+    };
+
+    let timerInterval = null;
+    let remainingSeconds = 900;
+    let timerRunning = false;
+
+    function saveState() {
+      localStorage.setItem("sidequest_irl_v1", JSON.stringify(state));
+      render();
+    }
+
+    function getAllQuests() {
+      return [...DEFAULT_QUESTS, ...state.customQuests];
+    }
+
+    function getFilteredQuests() {
+      const t = document.getElementById("timeFilter").value;
+      const v = document.getElementById("vibeFilter").value;
+      return getAllQuests().filter(q => {
+        const matchTime = t === "all" || q.time === t;
+        const matchVibe = v === "all" || q.vibe === v;
+        return matchTime && matchVibe;
+      });
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerRunning = false;
+    }
+
+    function formatClock(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) {
+        return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function updateTimerUI() {
+      document.getElementById("timerDisplay").textContent = formatClock(remainingSeconds);
+      document.getElementById("timerToggleBtn").textContent = timerRunning ? "⏸ Pause" : "▶ Start";
+    }
+
+    function toggleTimer() {
+      if (timerRunning) {
+        stopTimer();
+        updateTimerUI();
+      } else {
+        timerRunning = true;
+        updateTimerUI();
+        timerInterval = setInterval(() => {
+          if (remainingSeconds > 0) {
+            remainingSeconds--;
+            updateTimerUI();
+          } else {
+            stopTimer();
+            updateTimerUI();
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimerForQuest(quest) {
+      stopTimer();
+      remainingSeconds = quest.seconds || (quest.time === "1h" ? 3600 : quest.time === "halfday" ? 10800 : 900);
+      updateTimerUI();
+    }
+
+    function rollNewQuest() {
+      const pool = getFilteredQuests();
+      if (pool.length === 0) {
+        alert("No quests match both filters! Try broadening your selection.");
+        return;
+      }
+      let next = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && next.id === state.currentQuestId) {
+        next = pool.find(q => q.id !== state.currentQuestId) || next;
+      }
+      state.currentQuestId = next.id;
+      state.activeQuestId = null;
+      stopTimer();
+      saveState();
+    }
+
+    function acceptQuest() {
+      state.activeQuestId = state.currentQuestId;
+      const quest = getAllQuests().find(q => q.id === state.activeQuestId);
+      if (quest) resetTimerForQuest(quest);
+      saveState();
+    }
+
+    function completeQuest() {
+      const quest = getAllQuests().find(q => q.id === state.activeQuestId);
+      if (!quest) return;
+
+      stopTimer();
+      state.xp += quest.xp;
+      state.completed.unshift({
+        title: quest.title,
+        xp: quest.xp,
+        date: new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+      });
+      state.activeQuestId = null;
+      rollNewQuest();
+    }
+
+    function abandonQuest() {
+      stopTimer();
+      state.activeQuestId = null;
+      saveState();
+    }
+
+    function formatTimeLabel(code) {
+      if (code === "15m") return "⚡ 15 Mins";
+      if (code === "1h") return "🚶 1 Hour";
+      if (code === "halfday") return "🗺️ Half-Day";
+      return "⏱️ Custom";
+    }
+
+    function formatVibeLabel(code) {
+      const map = {
+        explore: "🌲 Explore",
+        creative: "🎨 Creative",
+        social: "💬 Social",
+        home: "🏠 Home"
+      };
+      return map[code] || "✨ Custom";
+    }
+
+    function render() {
+      const level = Math.floor(state.xp / 100) + 1;
+      const currentLevelXp = state.xp % 100;
+      const rankName = RANKS[Math.min(level - 1, RANKS.length - 1)];
+
+      document.getElementById("levelBadge").textContent = `Lvl ${level} ${rankName}`;
+      document.getElementById("xpFill").style.width = `${currentLevelXp}%`;
+      document.getElementById("xpText").textContent = `${currentLevelXp} / 100 XP (Total: ${state.xp})`;
+      document.getElementById("streakText").textContent = `🔥 ${state.completed.length} Completed`;
+
+      const quest = getAllQuests().find(q => q.id === state.currentQuestId) || getAllQuests()[0];
+      const isActive = state.activeQuestId === quest.id;
+
+      const card = document.getElementById("questCard");
+      card.classList.toggle("active", isActive);
+
+      document.getElementById("questTime").textContent = formatTimeLabel(quest.time);
+      document.getElementById("questVibe").textContent = formatVibeLabel(quest.vibe);
+      document.getElementById("questXp").textContent = `+${quest.xp} XP`;
+      document.getElementById("questTitle").textContent = quest.title;
+      document.getElementById("questDesc").textContent = quest.desc;
+      document.getElementById("questBonus").textContent = quest.bonus;
+
+      const timerBox = document.getElementById("timerBox");
+      timerBox.style.display = isActive ? "flex" : "none";
+
+      const btnContainer = document.getElementById("buttonContainer");
+      if (isActive) {
+        btnContainer.innerHTML = `
+          <button type="button" class="btn-complete" onclick="completeQuest()">✅ Complete Quest (+${quest.xp} XP)</button>
+          <button type="button" class="btn-abandon" onclick="abandonQuest()">Cancel Active Quest</button>
+        `;
+      } else {
+        btnContainer.innerHTML = `
+          <button type="button" class="btn-roll" onclick="rollNewQuest()">🎲 Reroll Quest</button>
+          <button type="button" class="btn-accept" onclick="acceptQuest()">⚔️ Accept Quest</button>
+        `;
+      }
+
+      const logList = document.getElementById("logList");
+      if (state.completed.length === 0) {
+        logList.innerHTML = `<div class="empty-state">No quests completed yet. Accept one above to start!</div>`;
+      } else {
+        logList.innerHTML = state.completed
+          .map(
+            item => `
+            <div class="log-item">
+              <div>
+                <strong>${item.title}</strong>
+                <span class="date">${item.date}</span>
+              </div>
+              <div class="log-xp">+${item.xp} XP</div>
+            </div>`
+          )
+          .join("");
+      }
+    }
+
+    document.getElementById("timerToggleBtn").addEventListener("click", toggleTimer);
+    document.getElementById("timerResetBtn").addEventListener("click", () => {
+      const quest = getAllQuests().find(q => q.id === state.activeQuestId);
+      if (quest) resetTimerForQuest(quest);
+    });
+
+    document.getElementById("timeFilter").addEventListener("change", () => {
+      if (!state.activeQuestId) rollNewQuest();
+    });
+
+    document.getElementById("vibeFilter").addEventListener("change", () => {
+      if (!state.activeQuestId) rollNewQuest();
+    });
+
+    document.getElementById("customForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const input = document.getElementById("customInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const selectedTime = document.getElementById("timeFilter").value === "all" ? "15m" : document.getElementById("timeFilter").value;
+      const newQuest = {
+        id: Date.now(),
+        title: text,
+        desc: "Custom real-world side quest added to your personal adventure deck.",
+        bonus: "Bonus Objective: Take a quick photo or note to remember the moment.",
+        time: selectedTime,
+        seconds: selectedTime === "1h" ? 3600 : selectedTime === "halfday" ? 10800 : 900,
+        vibe: document.getElementById("vibeFilter").value === "all" ? "explore" : document.getElementById("vibeFilter").value,
+        xp: 50
+      };
+
+      state.customQuests.push(newQuest);
+      state.currentQuestId = newQuest.id;
+      state.activeQuestId = newQuest.id;
+      resetTimerForQuest(newQuest);
+      input.value = "";
+      saveState();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `sidequest-save-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = event => {
+        try {
+          const imported = JSON.parse(event.target.result);
+          if (typeof imported.xp === "number" && Array.isArray(imported.completed)) {
+            state = imported;
+            saveState();
+            alert("Save file loaded successfully!");
+          }
+        } catch {
+          alert("Invalid save file.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("resetDataBtn").addEventListener("click", () => {
+      if (confirm("Reset all XP, ranks, and completed quest logs?")) {
+        stopTimer();
+        state = {
+          xp: 0,
+          completed: [],
+          customQuests: [],
+          activeQuestId: null,
+          currentQuestId: 1
+        };
+        saveState();
+      }
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    if (state.activeQuestId) {
+      const activeQ = getAllQuests().find(q => q.id === state.activeQuestId);
+      if (activeQ) resetTimerForQuest(activeQ);
+    }
+
+    render();
+  </script>
+</body>
+</html>

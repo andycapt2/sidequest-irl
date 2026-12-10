@@ -1,0 +1,18 @@
+{
+  "name": "SideQuest IRL — Everyday Micro-Adventures",
+  "short_name": "SideQuest IRL",
+  "description": "Turn everyday routines into fun, real-world micro-adventures with XP, ranks, timers, and a personal Explorer's Stamp Book.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
